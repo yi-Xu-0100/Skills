@@ -21,6 +21,12 @@ template/
 - `references/` — 参考文档
 - `assets/` — 其它资源
 
+## 文档存放约定
+
+- 公开使用说明写在仓库 `README.md` 或对应技能的 `SKILL.md` 中。随技能发布的详细资料放在 `skills/<skill-name>/references/` 或 `skills/<skill-name>/docs/`。
+- 内部实施方案、审计报告和设计草稿放在仓库根目录 `docs/`，仅在本地保留。Git 规则 `/docs/` 只匹配根目录，不影响技能内的同名目录。
+- 公共技能应能独立使用，不依赖本地文档。密钥和私有配置仍放在仓库外。
+
 ## 使用方式
 
 当某个技能的 `description` 与当前任务匹配时，宿主（Claude / DSH）会加载它。每个技能位于 `skills/` 下自己的目录中，核心是 `SKILL.md`：YAML frontmatter 声明 `name`、`description`，其后是 Markdown 指令。
@@ -39,19 +45,41 @@ template/
 - `description` 是主要触发机制：既要说明技能做什么，也要说明什么时候应触发
 - 描述语言随目标工作流：面向中文工作流用中文，其余用英文
 - 指令采用渐进披露结构（先摘要，后细节）
-- 需要可执行脚本时放在技能目录的 `scripts/`，需要参考文档时放在 `references/`
+- 需要可执行脚本时放在技能目录的 `scripts/`，配套文档按上面的存放约定归类
 - 仓库文件一律 **UTF-8 无 BOM + LF**（`core.autocrlf=false`、`core.safecrlf=true`）
+
+## 公共技能的配置边界
+
+技能包只保存流程、参数名和无真实数据的示例。复制整个目录也可能带走 Git 忽略的文件，私有配置应放在**仓库和技能目录之外**。
+
+| 数据 | 如何引入 | 缺失时 |
+|---|---|---|
+| 工作区、工具路径 | Git 仓库根、宿主返回的技能目录、已核准版本的 PATH | 停止并说明缺少的工具或目录 |
+| 部署地址、实例名、维护标记 | 操作员核实目标后，由启动器从仓库外的本地配置注入当前进程 | 不猜地址、不启动服务 |
+| 密钥、令牌、签名口令 | 由宿主密钥库、Git 凭据管理器或签名代理交给实际使用它的进程 | 只报告缺少的授权，不索取明文 |
+
+例如，PowerShell 启动器可在运行健康检查的同一进程中设置 `$env:OV_HEALTH_URL = $verifiedHealthUrl`。`$verifiedHealthUrl` 是已核实、无认证信息的完整地址。按部署选用 `OV_MAINTENANCE_FILE`、`OV_WSL_DISTRO` 和 `OV_CONTAINER`，详见 [OpenViking 恢复](skills/openviking-recovery/SKILL.md)。不同终端或独立进程不共享临时赋值；由宿主启动子进程时传入需要的字段。
+
+公开前分别审阅本地提交、索引、工作区和新文件。检查示例、附件、日志与 Git 作者和提交者邮箱；需要匿名时先在本地配置托管平台提供的隐私邮箱。只报告风险类别和位置，不粘贴密钥、配置全文或原始日志。忽略规则不影响已跟踪文件和提交历史。
 
 ## 现有技能
 
 | 技能 | 说明 |
 |---|---|
-| [`lf-to-crlf`](skills/lf-to-crlf/SKILL.md) | 把 Git 修改文件中的 LF 换行符转换为 CRLF；Git 报 `fatal: LF would be replaced by CRLF` 时自动触发 |
-| [`git-commit`](skills/git-commit/SKILL.md) | 按本仓库规范创建 Git 提交：提交前备份改动、生成中文提交信息、经确认后执行 |
+| [`dotnet-format-sandbox`](skills/dotnet-format-sandbox/SKILL.md) | 按项目约定格式化 .NET 和 XAML，在隔离副本验证构建 |
+| [`dsh-skill-install`](skills/dsh-skill-install/SKILL.md) | 检查 DSH 技能来源、调用策略与安装包，预演本地安装 |
+| [`git-commit`](skills/git-commit/SKILL.md) | 审阅变更和子模块，确认后备份、分组提交并校验 |
+| [`gpg-sign`](skills/gpg-sign/SKILL.md) | 诊断 Git 签名与验签失败 |
+| [`humanizer-zh`](skills/humanizer-zh/SKILL.md) | 润色中文文本并保留原意和受保护结构 |
+| [`lf-to-crlf`](skills/lf-to-crlf/SKILL.md) | 按 Git 属性预览和转换换行符 |
+| [`mineru`](skills/mineru/SKILL.md) | 通过 MinerU 云端 MCP 解析获准上传的文档 |
+| [`openviking-recovery`](skills/openviking-recovery/SKILL.md) | 检查 OpenViking 服务、检索与恢复条件 |
+| [`ov-experience-memory`](skills/ov-experience-memory/SKILL.md) | 按任务查找并核实 OpenViking 经验 |
+| [`wpf-offscreen-render`](skills/wpf-offscreen-render/SKILL.md) | 离屏渲染 WPF 界面并核对布局 |
 
 ## Git 规范
 
-> 备份改动、`git commit -F`、GPG 一次提权等可执行细节见 [`skills/git-commit/SKILL.md`](skills/git-commit/SKILL.md)；本节只写仓库级约定。
+> 备份改动、`git commit -F`、签名验证等可执行细节见 [`skills/git-commit/SKILL.md`](skills/git-commit/SKILL.md)；本节只写仓库级约定。
 
 ### 安全策略
 
