@@ -4,3 +4,20 @@ __pycache__/
 .vscode/
 .claude/settings.local.json
 /.agent-test/
+
+# Local design documents and implementation plans
+/docs/
+
+# Runtime settings and private credentials
+.env
+.env.*
+!.env.example
+*.local.json
+*.key
+*.pem
+*.p12
+*.pfx
+.netrc
+.npmrc
+id_rsa
+id_ed25519
